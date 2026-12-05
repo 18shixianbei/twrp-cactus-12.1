@@ -107,13 +107,23 @@ jobs:
           fi
 
       - name: Build recovery
+        # Tee the log to a file: the workflow log endpoint has been returning
+        # Forbidden, so the file is uploaded as an artifact instead.
         run: |
           cd "$TWRP_ROOT"
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          lunch twrp_cactus-eng
-          mka recoveryimage -j$(nproc)
+          { lunch twrp_cactus-eng && mka recoveryimage -j$(nproc) ; } 2>&1 | tee /tmp/build.log
+          exit ${PIPESTATUS[0]}
+
+      - name: Upload build log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: /tmp/build.log
+          if-no-files-found: warn
 
       - name: Collect the image
         run: |

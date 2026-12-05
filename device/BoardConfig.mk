@@ -66,7 +66,6 @@ BOARD_KERNEL_OFFSET := 0x00008000
 BOARD_RAMDISK_OFFSET := 0x11a88000
 BOARD_KERNEL_TAGS_OFFSET := 0x07808000
 BOARD_SECOND_OFFSET := 0x00e88000
-BOARD_KERNEL_IMAGE_NAME := cactus
 BOARD_BOOT_HEADER_VERSION := 1
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 androidboot.selinux=permissive
 BOARD_MKBOOTIMG_ARGS += --tags_offset $(BOARD_KERNEL_TAGS_OFFSET)
@@ -131,8 +130,3 @@ AB_OTA_UPDATER := false
 # Recovery uses the fbdev backend, since the 4.9 kernel on this SoC has no
 # DRM/KMS driver; minui tries DRM first and falls back on its own.
 TARGET_RECOVERY_PIXEL_FORMAT := BGRA_8888
-
-# TWRP 12.1 no longer links the keymaster 3.0 blobs by default; this device
-# only has keymaster 3.0 in vendor, so keep it opt-in and not fatal.
-TW_INCLUDE_CRYPTO := true
-TW_INCLUDE_FBE := false
