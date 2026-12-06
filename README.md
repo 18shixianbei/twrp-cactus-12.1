@@ -2,17 +2,6 @@
 
 在 MT6762、内核 4.9.190、A-only、无 DRM 的 Redmi 6A 上构建 TWRP 3.7.1_12。
 
-## 为什么是 12.1 而不是更新的
-
-| 版本 | 旧主题引擎 `gui/` | fbdev 后端 | 结论 |
-| --- | --- | --- | --- |
-| 3.7.0_9 | 有 | 有 | 已在用 |
-| **3.7.1_12** | **有** | **有** | **本仓库** |
-| twrp-16.0 (YARP) | **已删除** | 有 | `ui.zip` 主题失效 |
-
-12.1 是最后一个仍带 `gui/`（`ui.zip` 主题机制）且保留 `graphics_fbdev.cpp` 的分支。
-内核无 DRM 的机器靠 fbdev 出图，minui 会先试 DRM、失败自动回退。
-
 ## 设备树
 
 `device/` 是从官方 `TeamWin/android_device_xiaomi_cactus`（android-9.0）迁移来的，
@@ -29,11 +18,6 @@
 
 内核参数（`0x40078000` / pagesize 2048 / header v1 / `Image.gz-dtb` /
 `bootopt=64S3,32N2,64N2`）全部沿用原值，这些是 bootloader 的硬性要求。
-
-## 圆角卡片补丁
-
-`twrp-scrolllist-cards.patch` 是对 **12.1 分支源码** 重新生成的（不是 9.0 那份）。
-已核对：7 个 hunk 全部命中，偏移 0。
 
 ## 已知不确定项
 
