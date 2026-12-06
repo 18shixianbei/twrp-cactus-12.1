@@ -26,14 +26,18 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/twrp"
           echo "TWRP_ROOT=$RUNNER_TEMP/twrp" >> $GITHUB_ENV
-          if [ ! -f /swapfile ]; then
-            sudo fallocate -l 8G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=8192
-            sudo chmod 600 /swapfile
-            sudo mkswap /swapfile
-            sudo swapon /swapfile
-          fi
+          # The runner already ships a 3 GB swapfile, which is far too small:
+          # soong's bootstrap alone needs several GB of headroom. Replace it.
           free -h
-          df -h "$RUNNER_TEMP"
+          sudo swapoff -a || true
+          sudo rm -f /swapfile
+          sudo fallocate -l 12G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=12288 status=none
+          sudo chmod 600 /swapfile
+          sudo mkswap /swapfile
+          sudo swapon /swapfile
+          sudo swapon --show
+          free -h
+          df -h /
 
       - name: Install build dependencies
         run: |
@@ -125,7 +129,7 @@ jobs:
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          { lunch twrp_cactus-eng && mka recoveryimage -j4 ; } 2>&1 | tee /tmp/build.log
+          { lunch twrp_cactus-eng && mka recoveryimage -j2 ; } 2>&1 | tee /tmp/build.log
           exit ${PIPESTATUS[0]}
 
       - name: Upload build log
