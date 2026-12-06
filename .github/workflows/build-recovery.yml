@@ -116,20 +116,32 @@ jobs:
             sudo chmod +x prebuilts/clang-tools/linux-x86/bin/header-abi-dumper
           fi
 
-      - name: Add swap now that the tree is on disk
-        # Deferred to here on purpose: the root volume has ~38 GB free and the
-        # AOSP 12.1 checkout needs most of it, so the swapfile is created only
-        # after the source is down. GitHub's default 3 GB swapfile is replaced
-        # outright because a guard on its existence skipped past it before.
+      - name: Add swap that costs no disk
+        # A swapfile is the wrong tool here: the root volume has ~38 GB and the
+        # AOSP 12.1 tree leaves ~13 GB free, while out/ alone wants ~10 GB.
+        # zram compresses pages in RAM instead, so it adds memory headroom
+        # without taking a single byte from the filesystem.
         run: |
           free -h
+          sudo modprobe zram || true
           sudo swapoff -a || true
-          sudo rm -f /swapfile
-          sudo fallocate -l 8G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=8192 status=none
-          sudo chmod 600 /swapfile
-          sudo mkswap /swapfile
-          sudo swapon /swapfile
-          sudo swapon --show
+          sudo modprobe zram num_devices=1 || true
+          if [ -e /dev/zram0 ]; then
+            sudo zramctl --reset /dev/zram0 2>/dev/null || true
+            sudo zramctl --find --size 12G --algorithm zstd 2>/dev/null || \
+              sudo zramctl /dev/zram0 --size 12G --algorithm lz4
+            sudo mkswap /dev/zram0 || true
+            sudo swapon /dev/zram0 || true
+          fi
+          if ! swapon --show | grep -q zram; then
+            echo "zram unavailable, falling back to a 4 GB swapfile"
+            sudo rm -f /swapfile
+            sudo fallocate -l 4G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=4096 status=none
+            sudo chmod 600 /swapfile
+            sudo mkswap /swapfile
+            sudo swapon /swapfile
+          fi
+          sudo swapon --show || true
           free -h
           df -h /
 
