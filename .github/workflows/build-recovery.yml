@@ -19,10 +19,21 @@ jobs:
                       /usr/local/share/boost /usr/share/swift /usr/local/.ghcup || true
           df -h
 
-      - name: Prepare build volume
+      - name: Prepare build volume and swap
+        # The runner has 7.75 GB of RAM; AOSP 12 warns it wants 16 GB and
+        # dies without headroom. A 16 GB swap file plus a reduced -j keeps
+        # the compile inside what the box actually offers.
         run: |
           mkdir -p "$RUNNER_TEMP/twrp"
           echo "TWRP_ROOT=$RUNNER_TEMP/twrp" >> $GITHUB_ENV
+          if [ ! -f /swapfile ]; then
+            sudo fallocate -l 8G /swapfile || sudo dd if=/dev/zero of=/swapfile bs=1M count=8192
+            sudo chmod 600 /swapfile
+            sudo mkswap /swapfile
+            sudo swapon /swapfile
+          fi
+          free -h
+          df -h "$RUNNER_TEMP"
 
       - name: Install build dependencies
         run: |
@@ -114,7 +125,7 @@ jobs:
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           export LC_ALL=C
-          { lunch twrp_cactus-eng && mka recoveryimage -j$(nproc) ; } 2>&1 | tee /tmp/build.log
+          { lunch twrp_cactus-eng && mka recoveryimage -j4 ; } 2>&1 | tee /tmp/build.log
           exit ${PIPESTATUS[0]}
 
       - name: Upload build log
@@ -124,6 +135,7 @@ jobs:
           name: build-log
           path: /tmp/build.log
           if-no-files-found: warn
+          retention-days: 3
 
       - name: Collect the image
         run: |
